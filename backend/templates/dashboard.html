@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IntelliRoute Dashboard</title>
+    <!-- CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Icons -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="dashboard-page">
+<div class="dashboard-container">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h2>IntelliRoute</h2>
+        <div class="menu">
+            <div class="menu-item">
+                <i class="fa-solid fa-map-location-dot"></i>
+                 🏠 Dashboard
+            </div>
+
+           <a href="/history-page" class="menu-link">
+            <div class="menu-item">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                 📜 History
+            </div>
+           </a>
+
+            
+
+        </div>
+        <a href="/posts" class="menu-link">
+            <div class="menu-item">
+                👥Community Posts
+            </div>
+        </a>
+        <a href="/create-post" class="menu-link">
+            <div class="menu-item">
+                ➕ Create Post
+            </div>
+        </a>
+        <a href="/feedbacks" class="menu-item">
+           ⭐ Feedbacks
+        </a>
+        <a href="/logout" class="logout-btn">
+            Logout
+        </a>
+        
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+        <div class="dashboard-header">
+            <h1>Smart Traffic & Safe Route System</h1>
+        <div class="user-menu">
+        <div class="logged-user">
+        👤 Welcome,  {{ username }}
+    </div>
+        </div>
+    </div>
+
+        <!-- ROUTE PANEL -->
+        <div class="route-panel">
+
+            <input type="text"
+                   id="start"
+                   placeholder="Start Location">
+
+            <input type="text"
+                   id="end"
+                   placeholder="Destination">
+
+            <button onclick="findRoute()">
+                Find Route
+            </button>
+
+        </div>
+
+        <!-- ROUTE INFO -->
+        <div class="route-cards">
+
+            <div class="route-card fastest">
+                <h3>⚡ Fastest Route</h3>
+                <p id="fastestInfo">Waiting...</p>
+            </div>
+
+            <div class="route-card safest">
+                <h3>🛡 Safest Route</h3>
+                <p id="safestInfo">Waiting...</p>
+            </div>
+
+            <div class="route-card balanced">
+                <h3>⚖ Balanced Route</h3>
+                <p id="balancedInfo">Waiting...</p>
+            </div>
+
+        </div>
+        <button
+         class="feedback-btn"
+         onclick="openFeedback()">
+         ⭐ Rate Route
+        </button>
+        <!-- MAP -->
+        <div id="map"></div>
+        <div class="legend">
+            <span class="legend-item red"></span>Fastest Route
+            <span class="legend-item blue"></span>Safest Route
+            <span class="legend-item green"></span>Balanced Route
+        </div>
+        <!-- BOTTOM SECTION -->
+        <div class="bottom-section">
+            <!-- TRAFFIC -->
+           <div class="traffic-box section-card" id="trafficSection">
+            <h2>Traffic Analytics</h2>
+            <button onclick="checkTraffic()"> Check Traffic Near Me
+            </button>
+            <p id="result"></p>
+            <div class="analytics-grid">
+                <div class="analytics-item">
+                    <h3 id="totalChecks">0</h3>
+                    <p>Total Checks</p>
+                </div>
+                <div class="analytics-item">
+                    <h3 id="lowTrafficCount">0</h3>
+                    <p>Low Traffic</p>
+                </div>
+                <div class="analytics-item">
+                    <h3 id="highTrafficCount">0</h3>
+                    <p>High Traffic</p>
+                </div>
+            </div>
+           <div class="analytics-grid">
+            <div class="analytics-item">
+                <h3 id="totalReports">0</h3>
+                <p>Total Reports</p>
+            </div>
+            <div class="analytics-item">
+                <h3 id="highReports">0</h3>
+                <p>High Severity</p>
+            </div>
+            <div class="analytics-item">
+                <h3 id="mediumReports">0</h3>
+                <p>Medium Severity</p>
+            </div>
+            <div class="analytics-item">
+                <h3 id="lowReports">0</h3>
+                <p>Low Severity</p>
+            </div>     
+        </div>
+        <div class="recent-reports-card">
+            <h2>Latest Community Reports</h2>
+            {% if recent_reports %}
+            {% for report in recent_reports %}
+            <div class="recent-report">
+                <div class="report-title">
+                {{ report[0] }}
+            </div>
+            <div class="report-meta">
+                📍 {{ report[2] }}
+            </div>
+            <div class="report-severity">
+                {{ report[1] }}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p>No reports available.</p>
+        {% endif %}
+    </div>
+    </div>
+    </main>
+</div>
+
+<script>
+let map = L.map('map', {
+    maxBounds: [
+        [6.0, 68.0],
+        [38.0, 98.0]
+    ],
+    maxBoundsViscosity: 1.0
+}).setView([22.9734, 78.6569], 5);
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{
+    attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+let marker;
+let routeLines = [];
+
+/* ---------- TRAFFIC ---------- */
+function checkTraffic() {
+    navigator.geolocation.getCurrentPosition(position => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        if (marker) {
+            map.removeLayer(marker);
+        }
+        marker = L.marker([lat, lon])
+            .addTo(map)
+            .bindPopup("You are here")
+            .openPopup();
+        map.setView([lat, lon], 13);
+        fetch("/traffic", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                latitude: lat,
+                longitude: lon
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("result").innerText = "Traffic Status: " + data.traffic_status;
+            loadHistory();
+            updateAnalytics();
+        });
+    });
+}
+
+/* ---------- ROUTE ---------- */
+function findRoute() {
+    const start = document.getElementById("start").value;
+    const end = document.getElementById("end").value;
+
+    fetch("/route", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            start: start,
+            end: end
+        })
+
+    })
+
+    .then(res => res.json())
+    .then(data => {
+        // ERROR CHECK
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
+        // REMOVE OLD ROUTES
+        routeLines.forEach(line => {
+            map.removeLayer(line);
+        });
+
+        routeLines = [];
+
+        // RESET INFO
+
+        document.getElementById("fastestInfo").innerText =
+            "Waiting...";
+
+        document.getElementById("safestInfo").innerText =
+            "Waiting...";
+
+        document.getElementById("balancedInfo").innerText =
+            "Waiting...";
+
+        // DRAW ALL ROUTES
+
+        data.routes.forEach((route, index) => {
+
+            const polyline = L.polyline(
+                route.coordinates,
+                {
+                    color: route.color,
+                    weight: 6
+                }
+            ).addTo(map);
+
+            routeLines.push(polyline);
+
+            // FIT MAP TO FIRST ROUTE
+
+            if (index === 0) {
+                map.fitBounds(polyline.getBounds());
+            }
+
+            // DISTANCE + TIME
+
+            const distance = route.distance;
+            const time = route.time;
+
+            // UPDATE CARDS
+
+            if (route.type === "Fastest Route") {
+
+                document.getElementById("fastestInfo")
+                    .innerText =
+                    `${distance} km | ${time} mins`;
+
+            }
+
+            else if (route.type === "Safest Route") {
+
+                document.getElementById("safestInfo")
+                    .innerText =
+                    `${distance} km | Low Traffic`;
+
+            }
+
+            else if (route.type === "Balanced Route") {
+
+                document.getElementById("balancedInfo")
+                    .innerText =
+                    `${distance} km | Balanced`;
+
+            }
+
+        });
+        // UPDATE HISTORY
+        loadHistory();
+        // UPDATE ANALYTICS
+        updateAnalytics();
+
+    })
+    .catch(error => {
+        console.log(error);
+        alert("Error loading route");
+
+    });
+
+}
+/* ---------- HISTORY ---------- */
+
+function loadHistory() {
+    fetch("/history")
+    .then(res => res.json())
+    .then(data => {
+        const history = document.getElementById("history");
+        history.innerHTML = "";
+        if (data.length === 0) {
+            history.innerHTML = "<li>No history available</li>";
+            return;
+        }
+        data.forEach(item => {
+            const li = document.createElement("li");
+            li.className = "history-item";
+            li.innerHTML = `
+                <strong>${item.status}</strong>
+                <br>
+                ${item.source || "Traffic Check"}
+                →
+                ${item.destination || ""}
+                <br>
+                <small>${item.timestamp}</small>
+            `;
+            history.appendChild(li);
+        });
+
+    });
+
+}
+function updateAnalytics() {
+    fetch("/history")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("totalChecks").innerText =
+            data.length;
+        let low = 0;
+        let high = 0;
+        data.forEach(item => {
+
+            if (item.status === "LOW") {
+                low++;
+            }
+
+            else {
+                high++;
+            }
+
+        });
+        document.getElementById("lowTrafficCount").innerText = low;
+        document.getElementById("highTrafficCount").innerText = high;
+
+    });
+
+}
+function loadReportAnalytics(){
+    fetch("/report-analytics")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById(
+            "totalReports"
+        ).innerText = data.total;
+
+        document.getElementById(
+            "highReports"
+        ).innerText = data.high;
+
+        document.getElementById(
+            "mediumReports"
+        ).innerText = data.medium;
+
+        document.getElementById(
+            "lowReports"
+        ).innerText = data.low;
+
+    });
+
+}
+window.onload = function () {
+    updateAnalytics();
+    loadReportAnalytics();
+};
+function openFeedback(){
+
+    document
+    .getElementById("feedbackModal")
+    .style.display = "flex";
+
+}
+
+function submitFeedback(){
+
+    const rating =
+    document.getElementById("rating").value;
+
+    const feedback =
+    document.getElementById("feedbackText").value;
+
+    const source =
+    document.getElementById("start").value;
+
+    const destination =
+    document.getElementById("end").value;
+
+    fetch("/submit-feedback",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            source:source,
+            destination:destination,
+            rating:rating,
+            feedback:feedback
+
+        })
+
+    })
+
+    .then(res => res.json())
+
+    .then(data => {
+
+        alert(data.message);
+
+        document
+        .getElementById("feedbackModal")
+        .style.display = "none";
+
+        document
+        .getElementById("feedbackText")
+        .value = "";
+
+    });
+
+}
+window.onclick = function(event){
+
+    const modal =
+    document.getElementById("feedbackModal");
+
+    if(event.target === modal){
+
+        modal.style.display = "none";
+
+    }
+
+}
+</script>
+<div id="feedbackModal"
+class="feedback-modal">
+    <div class="feedback-box">
+        <h3>Rate Route</h3>
+        <select id="rating">
+            <option value="5">⭐⭐⭐⭐⭐</option>
+            <option value="4">⭐⭐⭐⭐</option>
+            <option value="3">⭐⭐⭐</option>
+            <option value="2">⭐⭐</option>
+            <option value="1">⭐</option>
+        </select>
+
+        <textarea
+        id="feedbackText"
+        placeholder="Your feedback">
+        </textarea>
+
+        <button onclick="submitFeedback()">
+            Submit
+        </button>
+
+    </div>
+
+</div>
+</body>
+</html>

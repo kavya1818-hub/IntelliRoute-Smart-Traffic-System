@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Traffic Report</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="create-post-page">
+
+<button class="menu-toggle"
+onclick="toggleSidebar()">
+☰
+</button>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar" id="sidebar">
+
+    <h2>IntelliRoute</h2>
+
+    <div class="menu">
+
+        <a href="/dashboard"
+        class="menu-item">
+        Dashboard
+        </a>
+
+        <a href="/posts"
+        class="menu-item">
+        Community Posts
+        </a>
+
+        <a href="/create-post"
+        class="menu-item">
+        Create Report
+        </a>
+
+    </div>
+
+    <a href="/logout"
+    class="logout-btn">
+    Logout
+    </a>
+
+</div>
+
+<!-- PAGE CONTENT -->
+
+<div class="create-post-container">
+
+    <h1>Create Traffic Report</h1>
+
+    <input
+    type="text"
+    id="title"
+    placeholder="Report Title">
+
+    <input
+    type="text"
+    id="location"
+    placeholder="Location">
+
+    <select id="severity">
+        <option>LOW</option>
+        <option>MEDIUM</option>
+        <option>HIGH</option>
+    </select>
+
+    <textarea
+    id="content"
+    rows="8"
+    placeholder="Describe traffic conditions, accidents, road blocks, congestion...">
+    </textarea>
+
+    <button onclick="createPost()">
+        Submit Report
+    </button>
+
+</div>
+
+<script>
+
+function toggleSidebar() {
+    document
+    .getElementById("sidebar")
+    .classList.toggle("show");
+}
+
+function createPost(){
+
+fetch("/create-post",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+title:
+document.getElementById("title").value,
+
+location:
+document.getElementById("location").value,
+
+severity:
+document.getElementById("severity").value,
+
+content:
+document.getElementById("content").value
+
+})
+
+})
+
+.then(res=>res.json())
+
+.then(data=>{
+
+alert(data.message);
+
+window.location="/posts";
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IntelliRoute - Register</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body class="auth-page">
+
+<div class="overlay">
+
+    <!-- LEFT -->
+    <div class="hero-section">
+
+        <h1>Create Account</h1>
+
+        <p class="tagline">
+            Join IntelliRoute and navigate smarter every day.
+        </p>
+
+        <div class="features">
+
+            <div class="feature">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Smart Route Suggestions</span>
+            </div>
+
+            <div class="feature">
+                <i class="fa-solid fa-road"></i>
+                <span>Traffic-Based Navigation</span>
+            </div>
+
+            <div class="feature">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Travel Insights & History</span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-card">
+
+        <h2>Register</h2>
+
+        <p class="subtext">
+            Start exploring smarter routes today.
+        </p>
+
+        <input type="text"
+               id="username"
+               placeholder="Username">
+
+        <input type="password"
+               id="password"
+               placeholder="Password">
+
+        <button onclick="registerUser()">Create Account</button>
+
+        <p class="switch-text">
+            Already have account?
+            <a href="/login">Login</a>
+        </p>
+
+        <p id="msg"></p>
+
+    </div>
+
+</div>
+
+<script>
+
+function registerUser() {
+
+    fetch("/register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (data.message) {
+            window.location.href = "/login";
+        }
+        else {
+            document.getElementById("msg").innerText = data.error;
+        }
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>

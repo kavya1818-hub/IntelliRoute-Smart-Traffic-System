@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Route Feedbacks</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <h2>IntelliRoute</h2>
+
+    <div class="menu">
+
+        <a href="/dashboard" class="menu-item">
+            Dashboard
+        </a>
+
+        <a href="/history-page" class="menu-item">
+            History
+        </a>
+
+        <a href="/posts" class="menu-item">
+            Community Posts
+        </a>
+
+        <a href="/feedbacks" class="menu-item">
+            Feedbacks
+        </a>
+
+    </div>
+
+    <a href="/logout"
+    class="logout-btn">
+        Logout
+    </a>
+
+</div>
+
+<div class="history-wrapper">
+
+    <h1 class="history-title">
+        Route Feedbacks
+    </h1>
+
+    {% for item in feedbacks %}
+
+    <div class="history-card">
+
+        <div class="history-status">
+            ⭐ {{ item[4] }}/5
+        </div>
+
+        <div class="history-route">
+            {{ item[2] }}
+            →
+            {{ item[3] }}
+        </div>
+
+        <p>
+            <strong>User:</strong>
+            {{ item[1] }}
+        </p>
+
+        <p>
+            <strong>Feedback:</strong>
+            {{ item[5] }}
+        </p>
+
+        <div class="history-time">
+            {{ item[6] }}
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+</body>
+</html>

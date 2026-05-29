@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>{{ post[2] }}</title>
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body class="posts-page">
+
+<div class="posts-wrapper">
+
+    <a href="/posts"
+    class="create-report-btn">
+        ← Back to Community Posts
+    </a>
+
+    <br><br>
+
+    <div class="post-card">
+
+        <div class="severity-badge
+        {% if post[4] == 'HIGH' %}
+        high-badge
+        {% elif post[4] == 'MEDIUM' %}
+        medium-badge
+        {% else %}
+        low-badge
+        {% endif %}
+        ">
+            {{ post[4] }}
+        </div>
+
+        <h1>{{ post[2] }}</h1>
+
+        <p>
+            📍 {{ post[3] }}
+        </p>
+
+        <p>
+            {{ post[5] }}
+        </p>
+
+        <hr>
+
+        <p>
+            Posted by
+            <strong>{{ post[1] }}</strong>
+        </p>
+
+        <p>
+            {{ post[6] }}
+        </p>
+
+    </div>
+
+    <div class="post-card">
+
+        <h2>Comments</h2>
+
+        {% if comments %}
+
+            {% for comment in comments %}
+
+            <div class="comment-box">
+
+                <strong>
+                    {{ comment[1] }}
+                </strong>
+
+                <br><br>
+
+                {{ comment[2] }}
+
+                <br><br>
+
+                <small>
+                    {{ comment[3] }}
+                </small>
+
+            </div>
+
+            <br>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No comments yet.</p>
+
+        {% endif %}
+
+        <hr>
+
+        <textarea
+        id="comment"
+        rows="4"
+        placeholder="Write a comment...">
+        </textarea>
+
+        <br><br>
+
+        <button
+        onclick="addComment('{{ post[0] }}')">
+            Add Comment
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+function addComment(postId){
+
+    const commentText =
+    document.getElementById("comment").value;
+
+    if(commentText.trim() === ""){
+        alert("Please enter a comment");
+        return;
+    }
+
+    fetch("/add-comment",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            post_id:postId,
+
+            comment:commentText
+
+        })
+
+    })
+
+    .then(res => res.json())
+
+    .then(data => {
+
+        alert(data.message);
+
+        location.reload();
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+        alert("Error adding comment");
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>

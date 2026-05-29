@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Community Reports</title>
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<button class="menu-toggle"
+onclick="toggleSidebar()">
+☰
+</button>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar" id="sidebar">
+
+    <h2>IntelliRoute</h2>
+
+    <div class="menu">
+
+        <a href="/dashboard"
+        class="menu-item">
+        Dashboard
+        </a>
+
+        <a href="/posts"
+        class="menu-item">
+        Community Posts
+        </a>
+
+        <a href="/create-post"
+        class="menu-item">
+        Create Report
+        </a>
+
+    </div>
+
+    <a href="/logout"
+    class="logout-btn">
+    Logout
+    </a>
+
+</div>
+
+<!-- POSTS CONTENT -->
+
+<div class="posts-wrapper">
+
+    <div class="posts-header">
+
+        <h1>Traffic Community Reports</h1>
+
+        <a href="/create-post"
+        class="create-report-btn">
+            + Create Report
+        </a>
+
+    </div>
+    <div class="search-bar">
+        <input
+        type="text"
+        id="searchInput"
+        placeholder="Search by title or location">
+        <select id="severityFilter">
+            <option value="ALL">All Severity</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+        </select>
+    </div>
+    <div id="noResults"
+    class="no-results"
+    style="display:none;">
+        No reports found.
+    </div>
+    {% for post in posts %}
+    <div class="post-card
+    {% if post[4] == 'HIGH' %}
+    high
+    {% elif post[4] == 'MEDIUM' %}
+    medium
+    {% else %}
+    low
+    {% endif %}
+    "
+    data-title="{{ post[2] }}"
+    data-location="{{ post[3] }}"
+    data-severity="{{ post[4] }}">
+        <div class="severity-badge
+        {% if post[4] == 'HIGH' %}
+        high-badge
+        {% elif post[4] == 'MEDIUM' %}
+        medium-badge
+        {% else %}
+        low-badge
+        {% endif %}
+        ">
+            {{ post[4] }}
+        </div>
+
+        <h2>{{ post[2] }}</h2>
+
+        <div class="post-location">
+            📍 {{ post[3] }}
+        </div>
+        <div class="comment-count">
+            💬 {{ post[7] }} Comments
+        </div>
+
+        <div class="post-content">
+            {{ post[5] }}
+        </div>
+
+        <div class="meta">
+            Posted by
+            <strong>{{ post[1] }}</strong>
+            <br>
+            {{ post[6] }}
+        </div>
+
+        <div class="post-actions">
+            <a href="/edit-post/{{ post[0] }}"
+            class="edit-btn">
+              Edit
+            </a>
+            <a href="/post/{{ post[0] }}"
+            class="view-btn">
+              View Details
+            </a>
+            <button
+            class="delete-btn"
+            onclick="deletePost('{{ post[0] }}')">
+              Delete
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<script>
+
+function toggleSidebar(){
+
+    document
+    .getElementById("sidebar")
+    .classList.toggle("show");
+
+}
+
+function deletePost(postId){
+    if(!confirm("Delete this report?")){
+        return;
+    }
+
+    fetch("/delete-post/" + postId,{
+        method:"DELETE"
+
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        location.reload();
+
+    });
+
+}
+
+</script>
+<script>
+
+const searchInput =
+document.getElementById("searchInput");
+
+const severityFilter =
+document.getElementById("severityFilter");
+
+function filterPosts(){
+
+    const search =
+    searchInput.value.toLowerCase();
+
+    const severity =
+    severityFilter.value;
+
+    const posts =
+    document.querySelectorAll(".post-card");
+
+    let visibleCount = 0;
+
+    posts.forEach(post => {
+
+        const title =
+        post.dataset.title.toLowerCase();
+
+        const location =
+        post.dataset.location.toLowerCase();
+
+        const postSeverity =
+        post.dataset.severity;
+
+        const matchesSearch =
+        title.includes(search) ||
+        location.includes(search);
+
+        const matchesSeverity =
+        severity === "ALL" ||
+        postSeverity === severity;
+
+        if(matchesSearch && matchesSeverity){
+
+            post.style.display = "block";
+            visibleCount++;
+
+        } else {
+
+            post.style.display = "none";
+
+        }
+
+    });
+
+    if(visibleCount === 0){
+
+        document.getElementById(
+        "noResults"
+        ).style.display = "block";
+
+    } else {
+
+        document.getElementById(
+        "noResults"
+        ).style.display = "none";
+
+    }
+
+}
+
+searchInput.addEventListener(
+"keyup",
+filterPosts
+);
+
+severityFilter.addEventListener(
+"change",
+filterPosts
+);
+
+</script>
+</body>
+</html>

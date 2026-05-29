@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IntelliRoute - Login</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="auth-page">
+<div class="overlay">
+
+    <!-- LEFT SIDE -->
+    <div class="hero-section">
+
+        <h1>IntelliRoute</h1>
+
+        <p class="tagline">
+            Smart Traffic & Safe Route Recommendation System
+        </p>
+
+        <div class="features">
+
+            <div class="feature">
+                <i class="fa-solid fa-route"></i>
+                <span>Fastest & Safest Route Comparison</span>
+            </div>
+
+            <div class="feature">
+                <i class="fa-solid fa-traffic-light"></i>
+                <span>Real-Time Traffic Monitoring</span>
+            </div>
+
+            <div class="feature">
+                <i class="fa-solid fa-clock"></i>
+                <span>Traffic Prediction & Analysis</span>
+            </div>
+
+            <div class="feature">
+                <i class="fa-solid fa-shield-heart"></i>
+                <span>Safety-Oriented Navigation</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="auth-card">
+        <h2>Welcome Back</h2>
+        <p class="subtext">
+            Login to continue your smart navigation journey.
+        </p>
+        <input type="text"
+               id="username"
+               placeholder="Username">
+        <input type="password"
+               id="password"
+               placeholder="Password">
+        <button onclick="login()">Login</button>
+        <p class="switch-text">
+            New here?
+            <a href="/register">Create Account</a>
+        </p>
+        <p id="msg"></p>
+    </div>
+</div>
+<script>
+function login() {
+    fetch("/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            window.location.href = "/dashboard";
+        }
+        else {
+            document.getElementById("msg").innerText = data.error;
+        }
+    });
+}
+</script>
+</body>
+</html>
